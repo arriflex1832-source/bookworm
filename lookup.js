@@ -64,8 +64,17 @@ const Lookup = {
     return (d.items || []).map(x => ({
       isbn: /^[0-9X]{10,13}$/.test(x.isbn || '') ? ISBN.to13(x.isbn) : '',
       title: (x.title || '').replace(EDITION_RE, '').trim(), author: x.author, publisher: x.publisher,
-      cover: x.cover, pages: x.pages || null, year: x.year, source: '알라딘',
+      cover: x.cover, pages: x.pages || null, year: x.year, source: '알라딘', itemId: x.itemId,
     }));
+  },
+  async aladinDetail(itemId) {
+    const L = Store.local;
+    if (!L.syncUrl || !itemId) return null;
+    try {
+      const r = await tfetch(L.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'lookup', token: L.syncToken || '', itemId }) }, 15000);
+      const d = await r.json();
+      return d.ok && d.items && d.items[0] ? d.items[0] : null;
+    } catch (_) { return null; }
   },
   async kakao(target, q) {
     const key = Store.db.shared.kakaoKey;

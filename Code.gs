@@ -97,9 +97,14 @@ function write_(c, obj) {
 }
 /* ---------- 책 정보 검색: 알라딘 검색 결과에서 제목·저자·출판사·표지·ISBN·쪽수 ---------- */
 function lookup_(req) {
+  const opt = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0' } };
+  if (req.itemId) { // 선택한 책의 상세정보 (ISBN·쪽수)
+    const ph = UrlFetchApp.fetch('https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=' + encodeURIComponent(req.itemId), opt).getContentText('UTF-8');
+    const pm = ph.match(/(\d{2,4})쪽/), im = ph.match(/ISBN\s*:?\s*(97[89]\d{10})/);
+    return [{ itemId: req.itemId, pages: pm ? +pm[1] : null, isbn: im ? im[1] : '' }];
+  }
   const q = String(req.q || '').trim();
   if (!q) return [];
-  const opt = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0' } };
   const html = UrlFetchApp.fetch('https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=All&SearchWord=' + encodeURIComponent(q), opt).getContentText('UTF-8');
   const parts = html.split('<div class="ss_book_box"').slice(1, 11);
   const items = parts.map(function (p) {
@@ -119,7 +124,7 @@ function lookup_(req) {
       cover: g(/<img src="(https:\/\/image\.aladin\.co\.kr\/product\/[^"]+)"/),
       isbn: g(/chkCart\.([0-9X]{10,13})"/),
     };
-  }).filter(function (x) { return x.title; });
+  }).filter(function (x) { return x.title && (!x.kindHint || /도서|eBook|전자책/.test(x.kindHint)); });
   if (req.pages && items.length) {
     const it = items[0];
     try {

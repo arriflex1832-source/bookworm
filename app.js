@@ -642,8 +642,13 @@ ACT.pbOnline = async () => {
   if (!PB.online.length) toast(Sync.enabled() ? '검색 결과가 없어요. 제목을 짧게 바꿔 보거나 직접 입력해 주세요' : '온라인 검색은 동기화 연결 후 잘 돼요. 설정 › 동기화를 확인해 주세요', 3500);
 };
 ACT.pbPick = el => { const b = bookById(el.dataset.id); Modal.close(); if (R) { addItem(b); rerenderAddAnywhere(); } };
-ACT.pbPickOnline = el => {
-  const o = PB.online[+el.dataset.i];
+ACT.pbPickOnline = async el => {
+  const o = { ...PB.online[+el.dataset.i] };
+  if (o.itemId && (!o.isbn || !o.pages)) {
+    toast('책 정보 불러오는 중…');
+    const d = await Lookup.aladinDetail(o.itemId);
+    if (d) { if (d.isbn && !o.isbn) o.isbn = d.isbn; if (d.pages && !o.pages) o.pages = d.pages; }
+  }
   const ex = o.isbn && Store.all('books').find(b => b.isbn === o.isbn);
   if (ex) { Modal.close(); addItem(ex); rerenderAddAnywhere(); return; }
   editBook({ ...o, kind: o.isbn ? (ISBN.isKorean(o.isbn) ? 'ko' : 'en') : pickKind(), own: 'own' }, b => { Modal.close(); if (R) { addItem(b); rerenderAddAnywhere(); } });
