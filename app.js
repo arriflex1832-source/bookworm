@@ -639,7 +639,7 @@ ACT.pbOnline = async () => {
   PB.loading = true; Modal.set(pickHtml());
   try { PB.online = await Lookup.byTitle(PB.q.trim()); } catch (e) { PB.online = []; }
   PB.loading = false; Modal.set(pickHtml());
-  if (!PB.online.length) toast(Store.db.shared.kakaoKey ? '검색 결과가 없어요. 직접 입력해 주세요' : '결과가 없어요. 한글책은 설정에서 카카오 키를 넣으면 잘 찾아져요');
+  if (!PB.online.length) toast(Sync.enabled() ? '검색 결과가 없어요. 제목을 짧게 바꿔 보거나 직접 입력해 주세요' : '온라인 검색은 동기화 연결 후 잘 돼요. 설정 › 동기화를 확인해 주세요', 3500);
 };
 ACT.pbPick = el => { const b = bookById(el.dataset.id); Modal.close(); if (R) { addItem(b); rerenderAddAnywhere(); } };
 ACT.pbPickOnline = el => {
@@ -756,7 +756,7 @@ function scanHtml() {
   return `${modalHead(SCAN_TITLE[SC.mode])}
   <div class="scan-body">
     <div class="scan-view"><video id="sc-video" playsinline muted></video><div class="scan-frame"></div>
-      <div class="scan-msg" id="sc-msg">책 뒤표지 바코드를 네모 안에 비춰주세요</div></div>
+      <div class="scan-msg" id="sc-msg">책 뒤표지 바코드를 네모 안에 비춰주세요${/Windows|Macintosh/.test(navigator.userAgent) && !('ontouchstart' in window) ? '<br><small>노트북 카메라는 초점이 잘 안 맞아요. 바코드를 15~20cm 거리에서 밝게 비추거나, 아래에 ISBN 13자리를 입력하세요</small>' : ''}</div></div>
     <div class="scan-tools">
       <div class="isbn-row"><input id="sc-isbn" inputmode="numeric" placeholder="ISBN 직접 입력 (13자리)" enterkeyhint="go" data-key="scIsbn"><button class="btn" data-act="scManual">확인</button></div>
       <div class="row-btns"><label class="btn sm">🖼️ 사진으로 인식<input type="file" accept="image/*" capture="environment" hidden data-chg="scFile"></label>

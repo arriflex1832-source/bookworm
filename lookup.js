@@ -26,13 +26,15 @@ function tfetch(url, opt = {}, ms = 7000) {
   return fetch(url, { ...opt, signal: ac.signal }).finally(() => clearTimeout(t));
 }
 
+const EDITION_RE = /\s*\((?:[^()]*?(?:Paperback|Hardcover|Board Book|양장|반양장|무선|미국판|영국판|개정판|특별판|보급판|International|Edition|Library Binding|Mass Market)[^()]*)\)\s*$/i;
 const Lookup = {
   async byIsbn(isbn) {
     isbn = ISBN.to13(isbn);
-    const results = await Promise.allSettled([this.kakao(`isbn`, isbn), this.google(`isbn:${isbn}`), this.openLibrary(isbn)]);
+    const jobs = [this.kakao('isbn', isbn), this.aladin(isbn, true), this.openLibrary(isbn)];
+    if (Store.db.shared.googleKey) jobs.push(this.google(`isbn:${isbn}`));
+    const results = await Promise.allSettled(jobs);
     const found = results.filter(r => r.status === 'fulfilled' && r.value && r.value[0]).map(r => r.value[0]);
     if (!found.length) return null;
-    // 제목/저자는 카카오(한국어) > 구글 > 오픈라이브러리, 쪽수는 있는 곳에서
     const pick = k => (found.find(f => f[k]) || {})[k] || '';
     return {
       isbn, title: pick('title'), author: pick('author'), publisher: pick('publisher'),
@@ -41,14 +43,29 @@ const Lookup = {
     };
   },
   async byTitle(q) {
-    const results = await Promise.allSettled([this.kakao('title', q), this.google(`intitle:${q}`), this.openLibrarySearch(q)]);
+    const jobs = [this.kakao('title', q), this.aladin(q, false), this.openLibrarySearch(q)];
+    if (Store.db.shared.googleKey) jobs.push(this.google(`intitle:${q}`));
+    const results = await Promise.allSettled(jobs);
     const list = [];
     const seen = new Set();
     results.forEach(r => (r.status === 'fulfilled' ? r.value || [] : []).forEach(b => {
       const key = b.isbn || (b.title + b.author).toLowerCase();
       if (!seen.has(key)) { seen.add(key); list.push(b); }
     }));
-    return list.slice(0, 20);
+    return list.slice(0, 24);
+  },
+  /* 알라딘 검색 (구글 동기화 서버를 거쳐서 조회 - 키 필요 없음, 한글책·원서 모두) */
+  async aladin(q, pages) {
+    const L = Store.local;
+    if (!L.syncUrl) return [];
+    const r = await tfetch(L.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'lookup', token: L.syncToken || '', q, pages }) }, 20000);
+    const d = await r.json();
+    if (!d.ok) return [];
+    return (d.items || []).map(x => ({
+      isbn: /^[0-9X]{10,13}$/.test(x.isbn || '') ? ISBN.to13(x.isbn) : '',
+      title: (x.title || '').replace(EDITION_RE, '').trim(), author: x.author, publisher: x.publisher,
+      cover: x.cover, pages: x.pages || null, year: x.year, source: '알라딘',
+    }));
   },
   async kakao(target, q) {
     const key = Store.db.shared.kakaoKey;

@@ -15,10 +15,15 @@ function doGet() {
 }
 
 function doPost(e) {
+  const req0 = JSON.parse(e.postData.contents || '{}');
+  if (req0.action === 'lookup') { // 책 정보 검색 (알라딘) - 동기화 잠금 없이 처리
+    if (String(req0.token || '') !== String(PASSWORD)) return json_({ ok: false, error: '비밀번호가 맞지 않아요' });
+    try { return json_({ ok: true, items: lookup_(req0) }); } catch (err) { return json_({ ok: false, error: String(err) }); }
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const req = JSON.parse(e.postData.contents || '{}');
+    const req = req0;
     if (String(req.token || '') !== String(PASSWORD)) return json_({ ok: false, error: '비밀번호가 맞지 않아요' });
     const nowMs = Date.now();
     const since = req.v === 2 ? (req.since || 0) : 0;
@@ -90,6 +95,44 @@ function write_(c, obj) {
   }
   for (let i = n; ; i++) { const extra = part_(f, c + '.' + i + '.json'); if (!extra) break; extra.setTrashed(true); }
 }
+/* ---------- 책 정보 검색: 알라딘 검색 결과에서 제목·저자·출판사·표지·ISBN·쪽수 ---------- */
+function lookup_(req) {
+  const q = String(req.q || '').trim();
+  if (!q) return [];
+  const opt = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0' } };
+  const html = UrlFetchApp.fetch('https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=All&SearchWord=' + encodeURIComponent(q), opt).getContentText('UTF-8');
+  const parts = html.split('<div class="ss_book_box"').slice(1, 11);
+  const items = parts.map(function (p) {
+    const g = function (re) { const m = p.match(re); return m ? m[1] : ''; };
+    const title = clean_(g(/class="bo3">([\s\S]*?)<\/a>/));
+    const sub = clean_(g(/class="ss_f_g2">([\s\S]*?)<\/span>/)).replace(/^-\s*/, '');
+    const lis = p.match(/<li>([\s\S]*?)<\/li>/g) || [];
+    const infoLi = lis.filter(function (l) { return /AuthorSearch|PublisherSearch|\(지은이\)|(19|20)\d{2}년/.test(l) && l.indexOf('class="bo3"') < 0; })[0] || '';
+    const info = infoLi ? clean_(infoLi).split('|').map(function (x) { return x.trim(); }) : [];
+    return {
+      itemId: g(/itemId="(\d+)"/),
+      title: title, subtitle: sub,
+      kindHint: g(/class="tit_category">\[([^\]]+)\]/),
+      author: (info[0] || '').replace(/\((지은이|글|그림|옮긴이|엮은이|저자)[^)]*\)/g, '').replace(/\s+,/g, ',').trim(),
+      publisher: info[1] || '',
+      year: ((info.join(' ').match(/(19|20)\d{2}/) || [])[0]) || '',
+      cover: g(/<img src="(https:\/\/image\.aladin\.co\.kr\/product\/[^"]+)"/),
+      isbn: g(/chkCart\.([0-9X]{10,13})"/),
+    };
+  }).filter(function (x) { return x.title; });
+  if (req.pages && items.length) {
+    const it = items[0];
+    try {
+      const ph = UrlFetchApp.fetch('https://www.aladin.co.kr/shop/wproduct.aspx?ItemId=' + it.itemId, opt).getContentText('UTF-8');
+      const m = ph.match(/(\d{2,4})쪽/); if (m) it.pages = +m[1];
+    } catch (err) {}
+  }
+  return items;
+}
+function clean_(s) {
+  return String(s || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+}
+
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }

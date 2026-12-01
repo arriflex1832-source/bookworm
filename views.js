@@ -470,7 +470,7 @@ function viewSettings() {
   </section>
 
   <section class="card" id="sec-api"><h3>🔎 책 정보 검색 설정 (선택)</h3>
-    <p class="small">영어 원서는 기본(오픈라이브러리·구글)으로 대부분 찾아져요. <b>한글책</b>을 잘 찾으려면 무료 카카오 REST API 키를 넣어주세요. <a href="https://developers.kakao.com" target="_blank" rel="noopener">developers.kakao.com</a> › 내 애플리케이션 › 앱 추가 › 'REST API 키' 복사 (웹 플랫폼에 이 앱 주소 등록)</p>
+    <p class="small">책 정보는 동기화가 연결되어 있으면 <b>알라딘</b>에서 자동으로 찾아와요(한글책·원서 모두, 키 필요 없음). 카카오 키를 넣으면 검색 결과가 더 많아져요(선택). <a href="https://developers.kakao.com" target="_blank" rel="noopener">developers.kakao.com</a> › 내 애플리케이션 › 앱 추가 › 'REST API 키' 복사 (웹 플랫폼에 이 앱 주소 등록)</p>
     <div class="grid2"><label class="field"><span>카카오 REST API 키</span><input id="s-kakao" value="${esc(sh.kakaoKey)}"></label>
     <label class="field"><span>구글 Books API 키 (선택)</span><input id="s-google" value="${esc(sh.googleKey)}"></label></div>
     <button class="btn" data-act="saveApi">저장</button>
