@@ -72,7 +72,7 @@ function bookCard(b, st, kids) {
   const reads = kids.map(k => { const s = st[k.id]; const n = s ? (b.kind === 'video' ? s.listen : s.total) : 0; return n ? `<span class="rc" style="background:${k.color}" title="${esc(k.name)} ${n}회">${n}</span>` : ''; }).join('');
   return `<button class="bcard" data-act="openBook" data-id="${b.id}">
     ${coverHtml(b, 'lg')}
-    <span class="bc-badges"><span class="own" title="${OWN[b.own]?.name || ''}">${OWN[b.own]?.icon || ''}</span>${levelChip(b)}</span>
+    <span class="bc-badges">${b.kind === 'video' ? '' : `<span class="own" title="${OWN[b.own]?.name || ''}">${OWN[b.own]?.icon || ''}</span>`}${levelChip(b)}</span>
     ${reads ? `<span class="bc-reads">${reads}</span>` : ''}
     <span class="bc-t">${esc(b.title)}</span>
     <small class="bc-s">${esc(b.series ? b.series + (b.seriesNo ? ' #' + b.seriesNo : '') : (b.author || b.platform || ''))}</small>
