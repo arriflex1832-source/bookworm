@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리집책벌레">
+<meta name="description" content="아이의 흘려듣기·집중듣기·영어책·한글책 기록과 레벨을 관리하는 우리집 독서 포트폴리오">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<title>우리집 책벌레 포트폴리오</title>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><img src="icon-192.png" alt=""><div><b>우리집 책벌레</b><small>독서 포트폴리오</small></div></div>
+    <nav id="sidenav"></nav>
+    <div id="side-sync" class="side-sync"></div>
+  </aside>
+  <div id="main-wrap">
+    <header id="topbar"></header>
+    <main id="main"></main>
+  </div>
+  <nav id="tabbar"></nav>
+  <button id="fab" data-act="openAdd" aria-label="기록하기">＋</button>
+</div>
+<div id="modals"></div>
+<div id="toast"></div>
+<script src="zxing.min.js" defer></script>
+<script src="db.js" defer></script>
+<script src="charts.js" defer></script>
+<script src="lookup.js" defer></script>
+<script src="app.js" defer></script>
+<script src="views.js" defer></script>
+</body>
+</html>
