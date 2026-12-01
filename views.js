@@ -1,4 +1,4 @@
-/* 우리집 책벌레 - 책장, 통계, 레벨, 포트폴리오, 설정 */
+/* 아인이네 책벌레 - 책장, 통계, 레벨, 포트폴리오, 설정 */
 'use strict';
 
 /* =========================================================
@@ -29,8 +29,8 @@ function viewLibrary() {
   const kids = children();
   const owned = all.filter(b => b.own === 'own' && b.kind !== 'video').length;
   const readSet = all.filter(b => { const s = st(b)[c.id]; return s && s.total > 0; }).length;
-  const levels = [...J_LEVELS, ...JD_LEVELS];
-  const cats = [...new Set([...EN_CATS, ...KO_CATS])];
+  const levels = [...J_LEVELS, ...JK_LEVELS, ...JD_LEVELS];
+  const cats = [...new Set(all.map(b => b.cat).filter(Boolean))].sort();
 
   let body;
   if (L.series && !q) {
@@ -403,7 +403,7 @@ function viewReport() {
     <p class="muted small">아이별 월간 포트폴리오예요. 인쇄 창에서 'PDF로 저장'을 고르면 파일로 보관할 수 있어요.</p>
   </section>
   <article class="report card" id="report">
-    <header class="rp-h"><div><small>우리집 책벌레 포트폴리오</small><h2>${esc(c.emoji || '')} ${esc(c.name)} · ${y}년 ${m}월</h2>
+    <header class="rp-h"><div><small>아인이네 책벌레 포트폴리오</small><h2>${esc(c.emoji || '')} ${esc(c.name)} · ${y}년 ${m}월</h2>
       <p class="muted">${c.grade ? esc(c.grade) + ' · ' : ''}현재 단계 ${lv ? esc(lv.level) : '-'} · 기록 ${recDays}/${last}일 · 읽은 쪽수 ${num(pages)}쪽</p></div><div class="rp-logo">🐛📚</div></header>
     <div class="rp-kpi">${AREAS.filter(a => sums[a.id] || prev[a.id]).map(a => `<div style="--ac:${a.color}"><small>${a.icon} ${a.name}</small><b>${fmtMin(sums[a.id])}</b>${diff(a.id)}<small class="muted">${logs.filter(l => l.area === a.id && l.bookId).reduce((s, l) => s + (+l.count || 1), 0) || ''}${a.id !== 'listen' && a.id !== 'other' ? '권' : ''}</small></div>`).join('')}
       <div><small>🇺🇸 영어 합계</small><b>${fmtMin(EN_AREAS.reduce((s, a) => s + sums[a], 0))}</b><small class="muted">하루 평균 ${fmtMin(EN_AREAS.reduce((s, a) => s + sums[a], 0) / last)}</small></div></div>
@@ -507,7 +507,7 @@ function viewSettings() {
     </div>
     <p class="muted small">⚠️ 아이폰 Safari는 '홈 화면에 추가'하지 않은 웹사이트의 저장 데이터를 오래 안 쓰면 지울 수 있어요. 꼭 홈 화면에 추가해서 쓰고, 동기화나 월 1회 백업을 켜 두세요.</p>
   </section>
-  <p class="muted small center">우리집 책벌레 v1.0 · 데이터는 이 기기${Sync.enabled() ? '와 우리 구글 드라이브' : ''}에만 저장돼요</p>`;
+  <p class="muted small center">아인이네 책벌레 v1.0 · 데이터는 이 기기${Sync.enabled() ? '와 우리 구글 드라이브' : ''}에만 저장돼요</p>`;
 }
 
 /* 아이 편집 */
@@ -554,6 +554,7 @@ ACT.saveSync = async () => {
   Store.local.syncUrl = document.getElementById('s-url').value.trim();
   Store.local.syncToken = document.getElementById('s-token').value.trim();
   Store.local.autoSync = document.getElementById('s-auto').checked;
+  Store.local.srvSince = 0; Store.local.lastPush = 0;
   await Store.saveLocal();
   if (Store.local.syncUrl) { const ok = await Sync.run(true); if (ok) render(); else render(); }
   else { toast('동기화를 껐어요'); render(); }
@@ -593,7 +594,7 @@ function download(name, text, type = 'application/json') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-ACT.exportJson = () => { download(`우리집책벌레_백업_${todayStr()}.json`, JSON.stringify(Store.db)); toast('백업 파일을 저장했어요 (아이폰은 파일 앱 › iCloud Drive에 보관 추천)'); };
+ACT.exportJson = () => { download(`아인이네책벌레_백업_${todayStr()}.json`, JSON.stringify(Store.db)); toast('백업 파일을 저장했어요 (아이폰은 파일 앱 › iCloud Drive에 보관 추천)'); };
 CHG.importJson = async el => {
   const f = el.files[0]; el.value = ''; if (!f) return;
   try {
@@ -614,9 +615,9 @@ ACT.exportCsv = el => {
     rows = [CSV_HEAD];
     Store.all('logs').sort((a, b) => a.date.localeCompare(b.date)).forEach(l => { const b = bookById(l.bookId); rows.push([l.date, childById(l.childId)?.name, AREA[l.area]?.name, b ? b.title : l.title, b?.isbn, b ? { en: '영어책', ko: '한글책', video: '영상' }[b.kind] : '', b ? (b.j || b.jd) : '', b?.cat, b?.series, logPages(l) || '', l.minutes, l.count, (RATINGS.find(r => r.v === +l.rating) || {}).name || '', l.memo]); });
   }
-  download(`우리집책벌레_${el.dataset.t === 'books' ? '책장' : '기록'}_${todayStr()}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  download(`아인이네책벌레_${el.dataset.t === 'books' ? '책장' : '기록'}_${todayStr()}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 };
-ACT.csvTemplate = () => download('우리집책벌레_가져오기양식.csv', '\ufeff' + [CSV_HEAD, ['2026-11-28', children()[0]?.name || '첫째', '영어책 읽기', 'Biscuit', '9780064436120', '영어책', 'J1', '리더스북', 'Biscuit', '24', '10', '2', '재밌어요', ''], ['2026-11-28', children()[0]?.name || '첫째', '흘려듣기', 'Peppa Pig', '', '영상', 'JD2', '', '', '', '60', '1', '', '넷플릭스']].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+ACT.csvTemplate = () => download('아인이네책벌레_가져오기양식.csv', '\ufeff' + [CSV_HEAD, ['2026-11-28', children()[0]?.name || '첫째', '영어책 읽기', 'Biscuit', '9780064436120', '영어책', 'J1', '리더스북', 'Biscuit', '24', '10', '2', '재밌어요', ''], ['2026-11-28', children()[0]?.name || '첫째', '흘려듣기', 'Peppa Pig', '', '영상', 'JD2', '', '', '', '60', '1', '', '넷플릭스']].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 function parseCsv(text) {
   const rows = []; let row = [], cell = '', q = false;
   text = text.replace(/^\ufeff/, '');

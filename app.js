@@ -1,4 +1,4 @@
-/* 우리집 책벌레 - 메인 (공통 UI, 오늘, 달력, 기록하기, 스캐너, 책 편집) */
+/* 아인이네 책벌레 - 메인 (공통 UI, 오늘, 달력, 기록하기, 스캐너, 책 편집) */
 'use strict';
 
 const VIEWS = [
@@ -43,10 +43,6 @@ function idx() {
   IDX = { stamp: Store.db.logs.length + ':' + Store.db.books.length + ':' + Store._ver, byChildDate, byBook, logs };
   return IDX;
 }
-Store._ver = 0;
-const _upsert = Store.upsert.bind(Store), _remove = Store.remove.bind(Store);
-Store.upsert = (c, r) => { Store._ver++; return _upsert(c, r); };
-Store.remove = (c, id) => { Store._ver++; return _remove(c, id); };
 
 const dayLogs = (childId, date) => (idx().byChildDate[childId] || {})[date] || [];
 function logsRange(childId, from, to) {
@@ -103,7 +99,7 @@ function bookLabel(b) { return b ? b.title : ''; }
 function levelChip(b) {
   if (!b) return '';
   const lv = b.kind === 'video' ? b.jd : b.j;
-  return lv ? `<span class="lv lv-${b.kind === 'video' ? 'jd' : 'j'}">${esc(lv)}</span>` : '';
+  return lv ? `<span class="lv lv-${b.kind === 'video' ? 'jd' : String(lv).startsWith('JK') ? 'jk' : 'j'}">${esc(lv)}</span>` : '';
 }
 function coverHtml(b, cls = '') {
   if (b && b.cover) return `<img class="cover ${cls}" src="${esc(b.cover)}" loading="lazy" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'cover ph ${cls}',textContent:'${esc((b.title || '?').slice(0, 1)).replace(/'/g, '')}'}))">`;
@@ -226,7 +222,7 @@ ACT.openMore = () => {
 function viewWelcome() {
   return `<section class="welcome card">
     <div class="w-hero">🐛📚</div>
-    <h2>우리집 책벌레 포트폴리오</h2>
+    <h2>아인이네 책벌레 포트폴리오</h2>
     <p>흘려듣기 · 집중듣기 · 영어책 · 한글책을 바코드로 쉽게 기록하고<br>달력·책장·통계·레벨로 아이의 성장을 한눈에 보는 우리집 전용 기록장이에요.</p>
     <ul class="w-points">
       <li>📷 책 뒤 바코드를 찍으면 제목·쪽수가 자동으로</li>
@@ -478,7 +474,7 @@ function addHtml() {
     ${R.note ? `<p class="note">${esc(R.note)}</p>` : ''}
     <div class="row2">
       <label class="field"><span>날짜</span><div class="date-row"><button class="icon-btn" data-act="addDate" data-n="-1">‹</button><input type="date" value="${R.date}" max="${todayStr()}" data-chg="addDate"><button class="icon-btn" data-act="addDate" data-n="1">›</button></div></label>
-      <div class="field"><span>누구 기록? <small class="muted">(형제가 함께 봤다면 여러 명 선택)</small></span><div class="kidsel">${kids.map(k => `<button class="kid ${R.childIds.includes(k.id) ? 'on' : ''}" style="--kc:${k.color}" data-act="addKid" data-id="${k.id}">${esc(k.emoji || '')} ${esc(k.name)}</button>`).join('')}</div></div>
+      ${kids.length > 1 ? `<div class="field"><span>누구 기록? <small class="muted">(형제가 함께 봤다면 여러 명 선택)</small></span><div class="kidsel">${kids.map(k => `<button class="kid ${R.childIds.includes(k.id) ? 'on' : ''}" style="--kc:${k.color}" data-act="addKid" data-id="${k.id}">${esc(k.emoji || '')} ${esc(k.name)}</button>`).join('')}</div></div>` : ''}
     </div>
     <div class="seg area-seg">${AREAS.map(x => `<button class="${x.id === R.area ? 'on' : ''}" style="--ac:${x.color}" data-act="addArea" data-a="${x.id}">${x.icon}<span>${x.name}</span></button>`).join('')}</div>
     <p class="muted small area-desc">${a.desc}${canCopy ? ` · <a data-act="copyArea">${fmtDate(R.copyFrom)}의 ${a.name} 불러오기</a>` : ''}</p>
@@ -688,7 +684,8 @@ function bookFormHtml() {
         <label class="field"><span>AR 지수 <small class="muted">입력하면 J단계 추정</small></span><input id="bf-ar" inputmode="decimal" value="${esc(b.ar || '')}" data-inp="ebAr"></label>
         <label class="field"><span>Lexile</span><input id="bf-lexile" value="${esc(b.lexile || '')}" placeholder="예) 520L"></label>
         <label class="field"><span>음원</span><select id="bf-audio"><option value="">-</option><option value="1" ${b.audio ? 'selected' : ''}>있음 (집중듣기 가능)</option></select></label>
-        ` : `<label class="field"><span>권장 학년</span><input id="bf-grade" value="${esc(b.grade || '')}" placeholder="예) 초1~2"></label>`}
+        ` : `<label class="field"><span>한글책 단계 (JK)</span><select id="bf-j"><option value="">미정</option>${JK_LEVELS.map(j => `<option ${b.j === j ? 'selected' : ''}>${j}</option>`).join('')}</select></label>
+        <label class="field"><span>권장 학년</span><input id="bf-grade" value="${esc(b.grade || '')}" placeholder="예) 초1~2"></label>`}
         <label class="field"><span>분류</span><select id="bf-cat"><option value="">-</option>${cats.map(c => `<option ${b.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
         <label class="field"><span>시리즈</span><input id="bf-series" value="${esc(b.series || '')}" placeholder="예) Magic Tree House" list="series-list"></label>
         <label class="field"><span>시리즈 번호</span><input type="number" id="bf-seriesNo" value="${esc(b.seriesNo || '')}"></label>
@@ -797,6 +794,15 @@ async function startCam() {
   try { await Scanner.start(v, code => onScan(code)); }
   catch (e) { msg.textContent = '카메라를 열 수 없어요: ' + (e.name === 'NotAllowedError' ? '카메라 권한을 허용해 주세요' : e.message) + ' · 아래 사진 인식/ISBN 입력을 이용하세요'; }
 }
+const normTitle = t => String(t || '').toLowerCase().replace(/^\[[^\]]*\]\s*/, '').replace(/[^0-9a-z가-힣]/g, '');
+/* 잠수네에서 옮겨온 책은 ISBN이 없어서, 바코드 조회 결과 제목으로 기존 책을 찾아 ISBN을 붙여줌 */
+function matchByTitle(info, kind) {
+  if (!info || !info.title) return null;
+  const n = normTitle(info.title), n2 = normTitle(String(info.title).split(':')[0]);
+  if (n.length < 3) return null;
+  const pool = Store.all('books').filter(b => !b.isbn && (b.kind === kind || (kind !== 'video' && b.kind !== 'video')));
+  return pool.find(b => normTitle(b.title) === n) || pool.find(b => n2.length >= 4 && normTitle(b.title) === n2) || null;
+}
 function scSet() {
   const m = Modal.stack.find(x => x.opts.cls === 'scan-modal'); if (!m) return;
   m.el.querySelector('#sc-result').innerHTML = scResultHtml();
@@ -813,7 +819,11 @@ async function onScan(code) {
     if (SC.mode === 'check') {
       SC.result = { isbn, loading: !b }; scSet();
       let online = null;
-      if (!b) online = await Lookup.byIsbn(isbn).catch(() => null);
+      if (!b) {
+        online = await Lookup.byIsbn(isbn).catch(() => null);
+        const m = matchByTitle(online, ISBN.isKorean(isbn) ? 'ko' : 'en');
+        if (m) b = Store.upsert('books', { ...m, isbn, cover: m.cover || (online && online.cover) || '' });
+      }
       SC.result = { isbn, book: b, online };
       SC.session.push({ b: b || { title: online ? online.title : isbn }, note: b ? (b.own === 'own' ? '보유' : OWN[b.own]?.name) : '없음' });
       scSet();
@@ -823,7 +833,10 @@ async function onScan(code) {
       SC.result = { isbn, loading: true }; scSet();
       const info = await Lookup.byIsbn(isbn).catch(() => null);
       SC.result = null; scSet();
-      if (info && info.title) {
+      const m = matchByTitle(info, ISBN.isKorean(isbn) ? 'ko' : 'en');
+      if (m) {
+        b = Store.upsert('books', { ...m, isbn, cover: m.cover || info.cover || '', pages: m.pages || info.pages || null });
+      } else if (info && info.title) {
         b = Store.upsert('books', { ...info, kind: ISBN.isKorean(isbn) ? 'ko' : 'en', own: 'own', j: '', cat: '' });
       } else {
         // 정보가 없으면 직접 입력
@@ -892,7 +905,7 @@ async function boot() {
   UI.stats.child = '';
   if (window.PENDING_SYNC) {
     const o = window.PENDING_SYNC; window.PENDING_SYNC = null;
-    Store.local.syncUrl = o.u; Store.local.syncToken = o.t || ''; Store.local.autoSync = true;
+    Store.local.syncUrl = o.u; Store.local.syncToken = o.t || ''; Store.local.autoSync = true; Store.local.srvSince = 0; Store.local.lastPush = 0;
     await Store.saveLocal();
     history.replaceState(null, '', location.pathname + '#home'); UI.view = 'home';
     render();

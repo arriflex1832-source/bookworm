@@ -12,10 +12,11 @@ const AREA = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const READ_AREAS = ['focus', 'enread', 'koread'];
 const EN_AREAS = ['listen', 'focus', 'enread'];
 
-const J_LEVELS = ['J1','J2','J3','J4','J5','J6','J7','J8','J9','J10'];
+const J_LEVELS = ['J0', 'J1','J2','J3','J4','J5','J6','J7','J8','J9','J10'];
 const JD_LEVELS = ['JD1','JD2','JD3','JD4','JD5','JD6','JD7','JD8','JD9'];
+const JK_LEVELS = ['JK1','JK2','JK3','JK4','JK5','JK6','JK7','JK8','JK9','JK10'];
 const J_DESC = {
-  J1: '쉬운 단어·한 줄 문장 (그림책/리더스북)', J2: '쉬운 1~3줄 문장', J3: '미국 초1 수준 · 얼리챕터북 시작',
+  J0: '글 없는 그림책·첫 단계', J1: '쉬운 단어·한 줄 문장 (그림책/리더스북)', J2: '쉬운 1~3줄 문장', J3: '미국 초1 수준 · 얼리챕터북 시작',
   J4: '미국 초2 · 챕터북', J5: '미국 초3 · 챕터북 중심', J6: '미국 초4 · 소설·뉴베리 시작',
   J7: '미국 초5', J8: '미국 초6', J9: '미국 중1~3', J10: '미국 고1~3',
 };
@@ -32,8 +33,8 @@ const JS_LEVELS = [
   { id: '고수2', j: 8, desc: 'J8(미국 초6) 책을 편하게 읽음' },
   { id: '고수3', j: 9, desc: 'J9 이상(미국 중고등) 책을 편하게 읽음' },
 ];
-const EN_CATS = ['그림책', '그림책같은리더스북', '리더스북', '챕터북', '소설', '지식책', '그래픽노블·만화', '기타'];
-const KO_CATS = ['그림책', '창작동화', '지식·정보', '과학', '역사·사회', '위인전', '문학·고전', '만화', '기타'];
+const EN_CATS = ['그림책', '그림책같은리더스북', '리더스북', '챕터북', '소설', '지식책', '그래픽노블·만화', '창작/명작', '과학', '사회/역사', '수학', '예술', '기타'];
+const KO_CATS = ['그림책', '창작동화', '창작/전래/명작', '지식·정보', '과학', '사회/역사/철학', '수학', '예술/스포츠', '국어/한자', '위인전', '문학·고전', '만화', '기타'];
 const VIDEO_PLATFORMS = ['넷플릭스', '디즈니+', '유튜브', 'DVD', '쿠팡플레이', '티빙', '왓챠', '기타'];
 const OWN_STATUS = [
   { id: 'own', name: '우리집', icon: '🏠' },
@@ -41,7 +42,7 @@ const OWN_STATUS = [
   { id: 'rent', name: '대여', icon: '📦' },
   { id: 'ebook', name: '전자책·오디오', icon: '📱' },
   { id: 'wish', name: '위시리스트', icon: '⭐' },
-  { id: 'none', name: '기타', icon: '·' },
+  { id: 'none', name: '빌려 읽음·기타', icon: '📖' },
 ];
 const OWN = Object.fromEntries(OWN_STATUS.map(o => [o.id, o]));
 const RATINGS = [
@@ -49,7 +50,7 @@ const RATINGS = [
   { v: 3, icon: '🙂', name: '보통' }, { v: 2, icon: '😐', name: '그냥' }, { v: 1, icon: '😣', name: '싫어요' },
 ];
 const CHILD_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
-const CHILD_EMOJI = ['🐛', '🦊', '🐻', '🐰', '🐼', '🦁', '🐯', '🐨', '🐳', '🦄'];
+const CHILD_EMOJI = ['👸', '🐛', '🦊', '🐻', '🐰', '🐼', '🦁', '🐯', '🐨', '🐳', '🦄'];
 const COLLECTIONS = ['children', 'books', 'logs', 'journals', 'tests'];
 
 /* ---------- 유틸 ---------- */
@@ -135,7 +136,8 @@ const IDB = {
 /* ---------- 저장소 ---------- */
 const Store = {
   db: emptyDB(),
-  local: { syncUrl: '', syncToken: '', lastSync: 0, autoSync: true, currentChild: '', installHintShown: false },
+  local: { syncUrl: '', syncToken: '', lastSync: 0, autoSync: true, currentChild: '', installHintShown: false, srvSince: 0, lastPush: 0 },
+  _maps: {}, _mapVer: -1, _ver: 0,
   _saveTimer: null,
   listeners: [],
 
@@ -178,19 +180,27 @@ const Store = {
 
   /* CRUD (모든 레코드는 id, updatedAt, deleted 보유 → 기기간 병합 가능) */
   all(col) { return this.db[col].filter(r => !r.deleted); },
-  get(col, id) { return this.db[col].find(r => r.id === id && !r.deleted); },
+  touch() { this._ver++; },
+  _map(col) {
+    if (this._mapVer !== this._ver) { this._maps = {}; this._mapVer = this._ver; }
+    if (!this._maps[col]) { const m = new Map(); this.db[col].forEach((r, i) => m.set(r.id, i)); this._maps[col] = m; }
+    return this._maps[col];
+  },
+  get(col, id) { const i = this._map(col).get(id); const r = i == null ? null : this.db[col][i]; return r && !r.deleted ? r : null; },
   upsert(col, rec) {
     rec.updatedAt = now();
     if (!rec.id) { rec.id = uid(); rec.createdAt = rec.createdAt || now(); }
-    const i = this.db[col].findIndex(r => r.id === rec.id);
-    if (i >= 0) this.db[col][i] = { ...this.db[col][i], ...rec };
-    else this.db[col].push(rec);
+    const i = this._map(col).get(rec.id);
+    if (i != null) { this.db[col][i] = { ...this.db[col][i], ...rec }; rec = this.db[col][i]; }
+    else { this.db[col].push(rec); this._map(col).set(rec.id, this.db[col].length - 1); }
+    this._ver++; this._mapVer = this._ver;  // 맵은 그대로 유효
     this.save();
     return rec;
   },
   remove(col, id) {
-    const i = this.db[col].findIndex(r => r.id === id);
-    if (i >= 0) this.db[col][i] = { id, deleted: true, updatedAt: now() };
+    const i = this._map(col).get(id);
+    if (i != null) this.db[col][i] = { id, deleted: true, updatedAt: now() };
+    this._ver++; this._mapVer = this._ver;
     this.save();
   },
   setShared(patch) { Object.assign(this.db.shared, patch, { updatedAt: now() }); this.save(); },
@@ -233,21 +243,36 @@ const Sync = {
     if (!navigator.onLine) { this.status = 'offline'; Sync.notify(); return false; }
     this.busy = true; this.status = 'syncing'; this.notify();
     try {
-      const sent = JSON.parse(JSON.stringify(Store.db));
-      const res = await fetch(Store.local.syncUrl, {
+      const L = Store.local;
+      const pushFrom = L.lastPush || 0, startAt = now();
+      // 바뀐 것만 보냄 (처음엔 전체)
+      const changes = {};
+      COLLECTIONS.forEach(c => { changes[c] = Store.db[c].filter(r => (r.updatedAt || 0) > pushFrom); });
+      const shared = (Store.db.shared.updatedAt || 0) > pushFrom ? Store.db.shared : null;
+      const res = await fetch(L.syncUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ token: Store.local.syncToken || '', db: sent }),
+        body: JSON.stringify({ v: 2, token: L.syncToken || '', since: L.srvSince || 0, changes, shared }),
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || '서버 오류');
-      // 요청 중에 생긴 로컬 변경도 보존
-      Store.db = mergeDB(data.db, Store.db);
-      await IDB.set('db', Store.db);
-      Store.local.lastSync = now();
+      let changed = false;
+      if (data.changes) {
+        COLLECTIONS.forEach(c => (data.changes[c] || []).forEach(r => {
+          const cur = Store.db[c][Store._map(c).get(r.id)];
+          if (!cur || (r.updatedAt || 0) > (cur.updatedAt || 0)) {
+            const i = Store._map(c).get(r.id);
+            if (i != null) Store.db[c][i] = r; else { Store.db[c].push(r); Store._map(c).set(r.id, Store.db[c].length - 1); }
+            changed = true;
+          }
+        }));
+      } else if (data.db) { Store.db = mergeDB(data.db, Store.db); changed = true; }
+      if (data.shared && (data.shared.updatedAt || 0) > (Store.db.shared.updatedAt || 0)) { Store.db.shared = { ...Store.db.shared, ...data.shared }; changed = true; }
+      if (changed) { Store._ver++; await IDB.set('db', Store.db); }
+      L.srvSince = data.now || L.srvSince; L.lastPush = startAt; L.lastSync = now();
       await Store.saveLocal();
       this.status = 'ok'; this.error = '';
-      this.notify(true);
+      this.notify(changed);
       if (manual) toast('동기화 완료 ☁️');
       return true;
     } catch (e) {

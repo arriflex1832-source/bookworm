@@ -103,7 +103,7 @@ textarea { resize: vertical; }
 .tbl tr.click { cursor: pointer; } .tbl tr.click:hover { background: var(--bg); } .tbl tr.hl { background: #fff8e1; }
 .cdot { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; font-size: .72rem; color: #fff; vertical-align: middle; flex: none; }
 .lv { display: inline-block; font-size: .7rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; }
-.lv-j { background: #e3f6ec; color: #0f7a4f; } .lv-jd { background: #efe9fe; color: #6d28d9; }
+.lv-j { background: #e3f6ec; color: #0f7a4f; } .lv-jk { background: #e0ecff; color: #1d4ed8; } .lv-jd { background: #efe9fe; color: #6d28d9; }
 .tag { display: inline-block; font-size: .75rem; background: var(--bg); padding: 2px 8px; border-radius: 6px; margin: 2px 4px 2px 0; }
 .new { color: #0f7a4f; font-weight: 800; font-size: .7rem; }
 .up { color: #059669; } .down { color: #dc2626; }
