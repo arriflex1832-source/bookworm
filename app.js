@@ -69,7 +69,7 @@ function dayStatus(child, date) {
   const t = sumByArea(logs);
   const goalAreas = AREAS.filter(a => (g[a.id] || 0) > 0);
   const met = goalAreas.length && goalAreas.every(a => t[a.id] >= g[a.id]);
-  const late = logs.every(l => l.createdAt && daysBetween(date, ymd(new Date(l.createdAt))) > 1);
+  const late = logs.every(l => l.src !== '잠수네' && l.createdAt && daysBetween(date, ymd(new Date(l.createdAt))) > 1);
   if (met) return late ? 'goal-late' : 'goal';
   return late ? 'late' : 'done';
 }

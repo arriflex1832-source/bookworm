@@ -1,5 +1,5 @@
 /* 오프라인 캐시 (앱 파일만, 책 정보 API는 네트워크) */
-const CACHE = 'uri-bookworm-v3';
+const CACHE = 'uri-bookworm-v4';
 const ASSETS = ['./', './index.html', './styles.css', './manifest.webmanifest', './db.js', './charts.js', './lookup.js', './app.js', './views.js', './zxing.min.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './Code.gs'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
